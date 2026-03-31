@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Régression Linéaire Multiple — OD600</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #f0fafa;
+    color: #1a3535;
+    line-height: 1.65;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0d4a47, #18a899);
+    color: white;
+    text-align: center;
+    padding: 50px 24px 40px;
+  }
+  header h1 { font-size: 2rem; font-weight: 800; margin-bottom: 8px; }
+  header p { font-size: 1rem; opacity: 0.8; }
+
+  /* CONTAINER */
+  .container { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
+
+  /* CARD */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+    border: 1px solid #c5e8e5;
+    box-shadow: 0 2px 12px rgba(14,124,114,0.08);
+  }
+
+  /* SECTION LABEL */
+  .label {
+    display: inline-block;
+    background: #d0f5f2;
+    color: #0e7c72;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 12px;
+    border-radius: 100px;
+    margin-bottom: 10px;
+  }
+
+  h2 { font-size: 1.3rem; font-weight: 800; color: #0d4a47; margin-bottom: 12px; }
+  p  { font-size: 0.93rem; color: #3d5c5a; margin-bottom: 10px; }
+  p:last-child { margin-bottom: 0; }
+
+  /* GRID 2 COL */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+
+  /* MINI CARD */
+  .mini {
+    background: #edfaf9;
+    border: 1px solid #c5e8e5;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 0.85rem;
+    color: #2a4a48;
+  }
+  .mini .icon { font-size: 1.4rem; margin-bottom: 5px; }
+  .mini strong { display: block; font-size: 0.88rem; margin-bottom: 3px; color: #0d4a47; }
+
+  /* PHASES */
+  .phase { border-radius: 12px; padding: 14px; text-align: center; border: 1px solid #e2e8f0; }
+  .phase h4 { font-size: 0.85rem; font-weight: 800; margin-bottom: 4px; }
+  .phase p  { font-size: 0.78rem; margin: 0; }
+  .ph1 { background: #eff6ff; } .ph1 h4 { color: #1d4ed8; }
+  .ph2 { background: #f0fdf4; } .ph2 h4 { color: #15803d; }
+  .ph3 { background: #fffbeb; } .ph3 h4 { color: #b45309; }
+  .ph4 { background: #fff1f2; } .ph4 h4 { color: #be123c; }
+
+  /* FORMULA */
+  .formula {
+    background: #0d4a47;
+    color: #5ecec5;
+    font-family: monospace;
+    font-size: 0.88rem;
+    padding: 18px 22px;
+    border-radius: 12px;
+    margin: 14px 0;
+    line-height: 2;
+    overflow-x: auto;
+  }
+  .formula span { color: #f0a500; font-weight: 700; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #c5e8e5; margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead { background: #0d4a47; color: white; }
+  thead th { padding: 10px 12px; text-align: left; }
+  tbody tr:nth-child(even) { background: #f0fafa; }
+  td { padding: 9px 12px; color: #3d5c5a; border-bottom: 1px solid #e0f0ee; }
+  .green { color: #15803d; font-weight: 700; }
+  .orange { color: #b45309; font-weight: 600; }
+  .red   { color: #be123c; }
+  .mono  { font-family: monospace; color: #0e7c72; font-weight: 700; }
+
+  /* STATS ROW */
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 14px; }
+  .stat { text-align: center; padding: 20px 12px; border-radius: 12px; border: 2px solid #c5e8e5; background: white; }
+  .stat .big { font-family: monospace; font-size: 1.8rem; font-weight: 800; color: #0e7c72; display: block; }
+  .stat .desc { font-size: 0.75rem; color: #7a9896; margin-top: 4px; }
+  .stat.accent { border-color: #f0a500; }
+  .stat.accent .big { color: #b47a00; }
+
+  /* STEPS */
+  .steps { margin-top: 14px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px dashed #c5e8e5; }
+  .step:last-child { border-bottom: none; }
+  .step-num { background: #18a899; color: white; font-weight: 800; font-size: 0.85rem; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-body h4 { font-size: 0.9rem; font-weight: 700; color: #0d4a47; margin-bottom: 3px; }
+  .step-body p { font-size: 0.82rem; margin: 0; }
+  .tag-red { display: inline-block; background: #fdeaea; color: #c0392b; font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 100px; margin-top: 4px; }
+  .tag-green { display: inline-block; background: #e6f7ee; color: #1a7a45; font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 100px; margin-top: 4px; }
+
+  /* NOTE BOX */
+  .note { background: #fffbeb; border-left: 4px solid #f0a500; border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 14px 0; font-size: 0.87rem; color: #5a4000; }
+  .info { background: #edfaf9; border-left: 4px solid #18a899; border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 14px 0; font-size: 0.87rem; color: #1a3535; }
+
+  /* MODEL CARDS */
+  .models { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 14px; }
+  .mc { border-radius: 12px; padding: 16px; border: 2px solid #c5e8e5; text-align: center; background: white; }
+  .mc.best { border-color: #18a899; background: #edfaf9; position: relative; }
+  .mc.best::before { content: '★ FINAL'; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #18a899; color: white; font-size: 0.6rem; font-weight: 800; padding: 2px 10px; border-radius: 100px; }
+  .mc h4 { font-size: 0.75rem; color: #7a9896; margin-bottom: 6px; }
+  .mc .r2val { font-family: monospace; font-size: 1.5rem; font-weight: 800; color: #0e7c72; }
+  .mc .nvars { font-size: 0.75rem; color: #7a9896; margin-top: 4px; }
+
+  /* BAR CHART */
+  .bars { margin-top: 14px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .bar-label { width: 110px; font-size: 0.8rem; font-weight: 700; color: #0d4a47; text-align: right; flex-shrink: 0; }
+  .bar-bg { flex: 1; background: #edfaf9; border-radius: 100px; height: 24px; border: 1px solid #c5e8e5; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg, #0d4a47, #18a899); display: flex; align-items: center; padding-left: 8px; color: white; font-size: 0.72rem; font-weight: 700; min-width: 55px; transition: width 1.2s ease; }
+  .bar-fill.neg { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+
+  /* ====== QUIZ ====== */
+  #quiz {
+    background: linear-gradient(135deg, #0d4a47, #18a899);
+    border: none;
+    color: white;
+    padding: 36px 28px;
+  }
+  #quiz .label { background: rgba(255,255,255,0.15); color: white; }
+  #quiz h2 { color: white; }
+  #quiz > p { color: rgba(255,255,255,0.75); margin-bottom: 20px; }
+
+  .q-block {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 16px;
+  }
+  .q-block h4 { font-size: 0.95rem; font-weight: 700; color: white; margin-bottom: 14px; line-height: 1.5; }
+  .q-block h4 .n {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; background: #5ecec5; color: #0d4a47;
+    font-size: 0.75rem; font-weight: 800; border-radius: 50%; margin-right: 8px;
+  }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 9px; padding: 11px 14px;
+    cursor: pointer; color: rgba(255,255,255,0.85);
+    font-size: 0.87rem; transition: all 0.18s;
+  }
+  .opt:hover { background: rgba(255,255,255,0.14); }
+  .opt input { accent-color: #5ecec5; width: 15px; height: 15px; flex-shrink: 0; }
+  .opt.correct { background: rgba(46,184,110,0.22); border-color: rgba(46,184,110,0.5); color: #a3f0c0; }
+  .opt.wrong   { background: rgba(232,92,74,0.22);  border-color: rgba(232,92,74,0.4);  color: #fbb4ab; }
+  .expl { display: none; margin-top: 10px; padding: 10px 14px; background: rgba(255,255,255,0.07); border-left: 3px solid #5ecec5; border-radius: 0 8px 8px 0; font-size: 0.83rem; color: rgba(255,255,255,0.8); }
+  .expl.show { display: block; }
+
+  .quiz-progress { font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-bottom: 18px; font-family: monospace; }
+  .btn-submit {
+    background: #5ecec5; color: #0d4a47; font-family: 'Nunito', sans-serif;
+    font-weight: 800; font-size: 0.95rem; padding: 13px 30px;
+    border-radius: 100px; border: none; cursor: pointer; margin-top: 20px;
+    transition: all 0.2s;
+  }
+  .btn-submit:hover { background: white; transform: translateY(-2px); }
+  .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  #score {
+    display: none; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 16px; padding: 32px; text-align: center; margin-top: 20px;
+  }
+  #score.show { display: block; }
+  #score .big { font-family: monospace; font-size: 3.5rem; font-weight: 800; color: #5ecec5; display: block; }
+  #score .msg { font-size: 1.15rem; font-weight: 700; color: white; margin: 8px 0 6px; }
+  #score .sub { font-size: 0.85rem; color: rgba(255,255,255,0.7); }
+  .btn-retry {
+    background: transparent; border: 2px solid rgba(255,255,255,0.35); color: white;
+    font-family: 'Nunito', sans-serif; font-weight: 700; padding: 10px 24px;
+    border-radius: 100px; cursor: pointer; margin-top: 14px; font-size: 0.88rem;
+    transition: all 0.2s;
+  }
+  .btn-retry:hover { background: rgba(255,255,255,0.1); border-color: white; }
+
+  footer { text-align: center; padding: 28px; font-size: 0.78rem; color: #7a9896; border-top: 1px solid #c5e8e5; background: white; }
+
+  @media (max-width: 700px) {
+    .grid2, .grid4, .models { grid-template-columns: 1fr 1fr; }
+    .grid3, .stats { grid-template-columns: 1fr 1fr; }
+    .models { grid-template-columns: 1fr 1fr; }
+    header h1 { font-size: 1.6rem; }
+  }
+  @media (max-width: 480px) {
+    .grid4, .models { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧫 Régression Linéaire Multiple</h1>
+  <p>Modélisation de la croissance bactérienne par OD600 · Master Biologie Appliquée</p>
+</header>
+
+<div class="container">
+
+  <!-- 1. CONTEXTE -->
+  <div class="card">
+    <div class="label">1 · Contexte</div>
+    <h2>Pourquoi étudier la croissance bactérienne ?</h2>
+    <p>Les bactéries sont utilisées dans de nombreuses industries. Mieux comprendre leur croissance permet de <strong>produire plus, moins cher et de façon plus fiable</strong>.</p>
+    <div class="grid4">
+      <div class="mini"><div class="icon">🧪</div><strong>Fermentation</strong>Bioéthanol, acide lactique…</div>
+      <div class="mini"><div class="icon">💊</div><strong>Pharmacie</strong>Antibiotiques, insuline…</div>
+      <div class="mini"><div class="icon">⚗️</div><strong>Enzymes</strong>Industrie agroalimentaire</div>
+      <div class="mini"><div class="icon">🌱</div><strong>Biomasse</strong>Biocarburants, bioplastiques</div>
+    </div>
+    <div class="note" style="margin-top:14px;">
+      💡 Une variation de pH de 0,5 unité peut <strong>réduire la croissance de 30 à 40 %</strong>. L'optimisation des paramètres permet +20 à 50 % de biomasse produite.
+    </div>
+  </div>
+
+  <!-- 2. PHASES -->
+  <div class="card">
+    <div class="label">2 · Biologie</div>
+    <h2>Les 4 phases de croissance bactérienne</h2>
+    <div class="grid4">
+      <div class="phase ph1"><h4>① Latence</h4><p>Adaptation — pas encore de division cellulaire</p></div>
+      <div class="phase ph2"><h4>② Exponentielle ⭐</h4><p>Division rapide et régulière — phase clé industrielle</p></div>
+      <div class="phase ph3"><h4>③ Stationnaire</h4><p>Équilibre croissance / mortalité</p></div>
+      <div class="phase ph4"><h4>④ Déclin</h4><p>Nutriments épuisés, lyse cellulaire</p></div>
+    </div>
+    <div class="info">📐 Temps de génération : <code>tg = ln2 / μ</code> — La biomasse double à chaque intervalle tg en phase exponentielle.</div>
+  </div>
+
+  <!-- 3. OD600 -->
+  <div class="card">
+    <div class="label">3 · Variable réponse</div>
+    <h2>Qu'est-ce que l'OD600 ?</h2>
+    <p>L'OD600 mesure l'<strong>absorbance de la lumière à 600 nm</strong> dans une suspension bactérienne. Plus il y a de bactéries, plus la lumière est absorbée → plus l'OD600 est élevée.</p>
+    <div class="formula">
+Loi de Beer-Lambert :  <span>A = ε · l · c</span>
+  A = absorbance (OD600)
+  c = concentration cellulaire  →  plus c est grand, plus A est grand</div>
+    <div class="grid4">
+      <div class="mini"><div class="icon">⚡</div><strong>Rapide</strong>Moins d'1 minute</div>
+      <div class="mini"><div class="icon">🔬</div><strong>Non destructif</strong>Culture intacte</div>
+      <div class="mini"><div class="icon">💻</div><strong>Automatisable</strong>Temps réel</div>
+      <div class="mini"><div class="icon">⚠️</div><strong>Linéaire</strong>Jusqu'à OD ≈ 0,8 seulement</div>
+    </div>
+  </div>
+
+  <!-- 4. VARIABLES -->
+  <div class="card">
+    <div class="label">4 · Variables explicatives</div>
+    <h2>Les 8 facteurs environnementaux</h2>
+    <p>Ce sont les variables <strong>X</strong> qui vont expliquer l'OD600 (variable <strong>Y</strong>) :</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Variable (Xi)</th><th>Rôle biologique</th><th>Importance</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Glucose (g/L)</strong></td><td>Source d'énergie principale (glycolyse)</td><td class="green">⭐⭐⭐⭐⭐ Critique</td></tr>
+          <tr><td><strong>Température (°C)</strong></td><td>Activité enzymatique, fluidité membranaire</td><td class="green">⭐⭐⭐⭐⭐ Critique</td></tr>
+          <tr><td><strong>Oxygène dissous (%)</strong></td><td>Respiration aérobie</td><td class="green">⭐⭐⭐⭐⭐ Critique</td></tr>
+          <tr><td><strong>pH</strong></td><td>Stabilité des protéines, transport ionique</td><td class="orange">⭐⭐⭐⭐ Élevée</td></tr>
+          <tr><td><strong>Azote (mg/L)</strong></td><td>Synthèse des protéines et de l'ADN</td><td class="orange">⭐⭐⭐⭐ Élevée</td></tr>
+          <tr><td><strong>Phosphate (mg/L)</strong></td><td>ATP, acides nucléiques, membranes</td><td class="orange">⭐⭐⭐ Modérée</td></tr>
+          <tr><td><strong>Agitation (rpm)</strong></td><td>Transfert de masse O₂, homogénéité</td><td class="orange">⭐⭐⭐⭐ Élevée</td></tr>
+          <tr><td><strong>Sodium (mmol/L)</strong></td><td>Pression osmotique</td><td class="red">⭐⭐ Faible</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. MODELE -->
+  <div class="card">
+    <div class="label">5 · Le modèle</div>
+    <h2>Équation de régression linéaire multiple</h2>
+    <p>On cherche à prédire l'OD600 à partir des 8 variables. Le modèle estime un <strong>coefficient β pour chaque variable</strong> :</p>
+    <div class="formula">
+<span>OD600</span> = β₀ + β₁·Glucose + β₂·T° + β₃·pH + β₄·Azote
+        + β₅·O₂ + β₆·Phosphate + β₇·Na + β₈·Agitation + <span>ε</span></div>
+    <div class="grid2">
+      <div class="mini"><strong>β₀ = constante</strong>Valeur de base quand toutes les Xi = 0</div>
+      <div class="mini"><strong>βᵢ = coefficient</strong>Impact de Xi sur l'OD600, les autres étant fixes</div>
+      <div class="mini"><strong>ε = résidu</strong>Erreur aléatoire non expliquée par le modèle</div>
+      <div class="mini"><strong>MCO</strong>On minimise Σ(yᵢ − ŷᵢ)² pour trouver les βᵢ</div>
+    </div>
+    <div class="note">⚠️ Hypothèses LINE : <strong>L</strong>inéarité · <strong>I</strong>ndépendance des résidus · <strong>N</strong>ormalité des résidus · <strong>E</strong>galité des variances (homoscédasticité)</div>
+  </div>
+
+  <!-- 6. RESULTATS -->
+  <div class="card">
+    <div class="label">6 · Résultats</div>
+    <h2>Tableau de régression complet (n = 120)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Variable</th><th>B (non std.)</th><th>β std.</th><th>p-value</th><th>Significatif ?</th></tr></thead>
+        <tbody>
+          <tr><td>Constante</td><td class="mono">−2.415</td><td>—</td><td class="mono">&lt;0.001</td><td>—</td></tr>
+          <tr><td><strong>Glucose</strong></td><td class="mono">0.182</td><td class="mono green">0.541</td><td class="mono">&lt;0.001</td><td class="green">✅ ★★★</td></tr>
+          <tr><td><strong>Température</strong></td><td class="mono">0.074</td><td class="mono green">0.389</td><td class="mono">&lt;0.001</td><td class="green">✅ ★★★</td></tr>
+          <tr><td><strong>O₂ dissous</strong></td><td class="mono">0.021</td><td class="mono green">0.312</td><td class="mono">&lt;0.001</td><td class="green">✅ ★★★</td></tr>
+          <tr><td><strong>pH</strong></td><td class="mono">0.319</td><td class="mono green">0.298</td><td class="mono">&lt;0.001</td><td class="green">✅ ★★★</td></tr>
+          <tr><td><strong>Azote</strong></td><td class="mono">0.004</td><td class="mono orange">0.241</td><td class="mono">&lt;0.001</td><td class="green">✅ ★★★</td></tr>
+          <tr><td>Phosphate</td><td class="mono">0.088</td><td class="mono">0.112</td><td class="mono">0.005</td><td class="orange">⚠️ ★★</td></tr>
+          <tr><td>Agitation</td><td class="mono">0.002</td><td class="mono">0.089</td><td class="mono">0.048</td><td class="orange">⚠️ ★</td></tr>
+          <tr><td>Sodium</td><td class="mono">−0.003</td><td class="mono red">−0.058</td><td class="mono">0.137</td><td class="red">❌ NS</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-top:20px;">Importance des variables (β standardisés)</h2>
+    <div class="bars">
+      <div class="bar-row"><div class="bar-label">Glucose</div><div class="bar-bg"><div class="bar-fill" style="width:100%">0.541</div></div></div>
+      <div class="bar-row"><div class="bar-label">Température</div><div class="bar-bg"><div class="bar-fill" style="width:72%">0.389</div></div></div>
+      <div class="bar-row"><div class="bar-label">O₂ dissous</div><div class="bar-bg"><div class="bar-fill" style="width:58%">0.312</div></div></div>
+      <div class="bar-row"><div class="bar-label">pH</div><div class="bar-bg"><div class="bar-fill" style="width:55%">0.298</div></div></div>
+      <div class="bar-row"><div class="bar-label">Azote</div><div class="bar-bg"><div class="bar-fill" style="width:45%">0.241</div></div></div>
+      <div class="bar-row"><div class="bar-label">Phosphate</div><div class="bar-bg"><div class="bar-fill" style="width:21%">0.112</div></div></div>
+      <div class="bar-row"><div class="bar-label">Agitation</div><div class="bar-bg"><div class="bar-fill" style="width:16%">0.089</div></div></div>
+      <div class="bar-row"><div class="bar-label">Sodium</div><div class="bar-bg"><div class="bar-fill neg" style="width:11%">−0.058</div></div></div>
+    </div>
+  </div>
+
+  <!-- 7. ANOVA -->
+  <div class="card">
+    <div class="label">7 · Qualité du modèle</div>
+    <h2>Est-ce que le modèle est bon ? (ANOVA)</h2>
+    <div class="stats">
+      <div class="stat"><span class="big">0.873</span><div class="desc">R² — 87.3 % de la variance expliquée</div></div>
+      <div class="stat accent"><span class="big">95.34</span><div class="desc">F — modèle globalement significatif</div></div>
+      <div class="stat"><span class="big">0.861</span><div class="desc">R² ajusté — corrigé pour le nb de variables</div></div>
+    </div>
+    <div class="info" style="margin-top:14px;">✅ p &lt; 0.001 → Au moins une variable explique significativement l'OD600. Le modèle est <strong>statistiquement valide</strong>.</div>
+  </div>
+
+  <!-- 8. BACKWARD -->
+  <div class="card">
+    <div class="label">8 · Sélection de variables</div>
+    <h2>Procédure Backward — simplifier le modèle</h2>
+    <p>On retire les variables <strong>une par une</strong>, en commençant par celle avec le plus grand p-value &gt; 0.05. On s'arrête quand tout est significatif.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">0</div>
+        <div class="step-body"><h4>Modèle complet (8 variables) — R² ajusté = 0.861</h4><p>On identifie la variable la moins significative.</p><span class="tag-red">➜ Retirer : Sodium (p = 0.137)</span></div>
+      </div>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body"><h4>Sans Sodium (7 variables) — R² ajusté = 0.861</h4><p>Perte de R² = 0.002 → négligeable.</p><span class="tag-red">➜ Retirer : Agitation (p = 0.062)</span></div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body"><h4>Sans Agitation (6 variables) — R² ajusté = 0.860</h4><p>Perte cumulée = 0.005 → encore négligeable.</p><span class="tag-red">➜ Retirer : Phosphate (p = 0.051)</span></div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body"><h4>Modèle final (5 variables) — R² ajusté = 0.859</h4><p>Toutes les variables restantes ont p &lt; 0.001.</p><span class="tag-green">✅ STOP — Perte totale = 0.8 % seulement</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. COMPARAISON -->
+  <div class="card">
+    <div class="label">9 · Comparaison des modèles</div>
+    <h2>Quel modèle choisir ?</h2>
+    <p>On préfère le modèle le plus <strong>simple</strong> avec un pouvoir explicatif <strong>équivalent</strong> (principe d'Occam).</p>
+    <div class="models">
+      <div class="mc"><h4>M0 — Complet</h4><div class="r2val">0.873</div><div class="nvars">8 variables</div></div>
+      <div class="mc"><h4>M1 — Sans Na</h4><div class="r2val">0.871</div><div class="nvars">7 variables</div></div>
+      <div class="mc"><h4>M2 — Sans Na, Agit.</h4><div class="r2val">0.868</div><div class="nvars">6 variables</div></div>
+      <div class="mc best"><h4>M3 — Final</h4><div class="r2val">0.865</div><div class="nvars">5 variables ✓</div></div>
+    </div>
+    <div class="info" style="margin-top:14px;">🏆 <strong>Modèle M3 retenu :</strong> Glucose + Température + O₂ + pH + Azote → explique <strong>86.5 %</strong> de la variance avec seulement 5 variables, toutes à p &lt; 0.001.</div>
+  </div>
+
+  <!-- 10. CONCLUSION -->
+  <div class="card">
+    <div class="label">10 · Conclusion</div>
+    <h2>Les 5 facteurs clés à retenir</h2>
+    <div class="steps">
+      <div class="step"><div class="step-num" style="background:#f0a500">1</div><div class="step-body"><h4>Glucose (β = 0.541)</h4><p>Principal facteur. +1 g/L = +0.182 OD600. Maintenir 8–12 g/L en fed-batch.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Température (β = 0.389)</h4><p>Optimum à 37 °C pour E. coli. Régulation précise ± 0.5 °C. Au-delà de 42 °C : dénaturation.</p></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Oxygène dissous (β = 0.312)</h4><p>Maintenir &gt; 30 % de saturation. Cascade agitation + débit d'air.</p></div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-body"><h4>pH (β = 0.298)</h4><p>Maintien automatique à pH 7.0 ± 0.2. Addition de NH₄OH ou HCl.</p></div></div>
+      <div class="step"><div class="step-num">5</div><div class="step-body"><h4>Azote (β = 0.241)</h4><p>Supplémenter en phase exponentielle tardive. Ratio C/N optimal : 10–20.</p></div></div>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="card" id="quiz">
+    <div class="label">Quiz · Testez-vous !</div>
+    <h2>QCU — 12 questions sur le cours</h2>
+    <p>Répondez à chaque question et validez pour voir la correction.</p>
+    <div class="quiz-progress" id="qprogress">0 / 12 réponses</div>
+
+    <!-- Q1 -->
+    <div class="q-block">
+      <h4><span class="n">1</span>Que mesure l'OD600 ?</h4>
+      <div class="opts" data-c="b">
+        <label class="opt"><input type="radio" name="q1" value="a"> La concentration en glucose</label>
+        <label class="opt"><input type="radio" name="q1" value="b"> L'absorbance à 600 nm — proxy de la biomasse</label>
+        <label class="opt"><input type="radio" name="q1" value="c"> Le taux de division μ</label>
+        <label class="opt"><input type="radio" name="q1" value="d"> La fluorescence des cellules vivantes</label>
+      </div>
+      <div class="expl">✅ L'OD600 mesure l'absorbance selon Beer-Lambert (A = ε·l·c). Plus il y a de bactéries, plus l'absorbance est grande. C'est un <em>proxy</em> indirect de la biomasse.</div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q-block">
+      <h4><span class="n">2</span>Jusqu'à quelle valeur d'OD600 la relation est-elle linéaire ?</h4>
+      <div class="opts" data-c="c">
+        <label class="opt"><input type="radio" name="q2" value="a"> OD ≈ 0.3</label>
+        <label class="opt"><input type="radio" name="q2" value="b"> OD ≈ 0.5</label>
+        <label class="opt"><input type="radio" name="q2" value="c"> OD ≈ 0.8</label>
+        <label class="opt"><input type="radio" name="q2" value="d"> OD ≈ 2.0</label>
+      </div>
+      <div class="expl">✅ La corrélation OD600 ↔ concentration est linéaire jusqu'à OD ≈ 0.8. Au-delà, il faut diluer l'échantillon avant de mesurer.</div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q-block">
+      <h4><span class="n">3</span>Quelle phase bactérienne est la plus exploitée industriellement ?</h4>
+      <div class="opts" data-c="b">
+        <label class="opt"><input type="radio" name="q3" value="a"> Phase de latence</label>
+        <label class="opt"><input type="radio" name="q3" value="b"> Phase exponentielle</label>
+        <label class="opt"><input type="radio" name="q3" value="c"> Phase stationnaire</label>
+        <label class="opt"><input type="radio" name="q3" value="d"> Phase de déclin</label>
+      </div>
+      <div class="expl">✅ La phase exponentielle est la plus productive : la biomasse double régulièrement à chaque temps de génération tg = ln2/μ. Le taux de croissance μ est à son maximum.</div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="q-block">
+      <h4><span class="n">4</span>Que signifie l'acronyme LINE dans la régression ?</h4>
+      <div class="opts" data-c="a">
+        <label class="opt"><input type="radio" name="q4" value="a"> Linéarité, Indépendance, Normalité, Égalité des variances</label>
+        <label class="opt"><input type="radio" name="q4" value="b"> Linéarité, Interaction, Négativité, Erreur</label>
+        <label class="opt"><input type="radio" name="q4" value="c"> Loi normale, Intercept, Nullité, Estimation</label>
+        <label class="opt"><input type="radio" name="q4" value="d"> Limites, Intervalles, Normes, Équation</label>
+      </div>
+      <div class="expl">✅ Les 4 hypothèses de la régression linéaire : Linéarité (relation Y~X), Indépendance (des résidus), Normalité (des résidus) et Égalité des variances (homoscédasticité). Elles doivent être vérifiées avant d'interpréter.</div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="q-block">
+      <h4><span class="n">5</span>Quel est le prédicteur le plus important selon les β standardisés ?</h4>
+      <div class="opts" data-c="a">
+        <label class="opt"><input type="radio" name="q5" value="a"> Glucose (β = 0.541)</label>
+        <label class="opt"><input type="radio" name="q5" value="b"> Température (β = 0.389)</label>
+        <label class="opt"><input type="radio" name="q5" value="c"> pH (β = 0.298)</label>
+        <label class="opt"><input type="radio" name="q5" value="d"> Azote (β = 0.241)</label>
+      </div>
+      <div class="expl">✅ Le glucose a le β le plus élevé (0.541). Il est le facteur limitant principal. +1 g/L de glucose → +0.182 unités d'OD600 (coefficient B non standardisé).</div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="q-block">
+      <h4><span class="n">6</span>R² = 0.873 signifie que…</h4>
+      <div class="opts" data-c="b">
+        <label class="opt"><input type="radio" name="q6" value="a"> Le modèle prédit correctement 87.3 % des expériences</label>
+        <label class="opt"><input type="radio" name="q6" value="b"> 87.3 % de la variance de l'OD600 est expliquée par les 8 variables</label>
+        <label class="opt"><input type="radio" name="q6" value="c"> 87.3 % des bactéries ont survécu</label>
+        <label class="opt"><input type="radio" name="q6" value="d"> Il y a 87.3 % de corrélation entre les prédicteurs</label>
+      </div>
+      <div class="expl">✅ R² = coefficient de détermination. Il mesure la part de variance de Y (OD600) expliquée par le modèle. R² = 0.873 → 87.3 % expliqués, 12.7 % restent inexpliqués (résidus).</div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="q-block">
+      <h4><span class="n">7</span>Quelle variable est retirée en premier dans la procédure backward ?</h4>
+      <div class="opts" data-c="d">
+        <label class="opt"><input type="radio" name="q7" value="a"> Phosphate (p = 0.005)</label>
+        <label class="opt"><input type="radio" name="q7" value="b"> Agitation (p = 0.048)</label>
+        <label class="opt"><input type="radio" name="q7" value="c"> Glucose (p &lt; 0.001)</label>
+        <label class="opt"><input type="radio" name="q7" value="d"> Sodium (p = 0.137)</label>
+      </div>
+      <div class="expl">✅ La règle backward : on retire la variable avec le p-value le plus élevé ET supérieur à 0.05. Sodium (p = 0.137) est le premier candidat. Glucose ne sera jamais retiré car p &lt; 0.001.</div>
+    </div>
+
+    <!-- Q8 -->
+    <div class="q-block">
+      <h4><span class="n">8</span>Quelle est la différence entre R² et R² ajusté ?</h4>
+      <div class="opts" data-c="b">
+        <label class="opt"><input type="radio" name="q8" value="a"> Le R² ajusté est toujours plus grand</label>
+        <label class="opt"><input type="radio" name="q8" value="b"> Le R² ajusté pénalise les variables inutiles et permet de comparer des modèles</label>
+        <label class="opt"><input type="radio" name="q8" value="c"> Ce sont deux formules identiques</label>
+        <label class="opt"><input type="radio" name="q8" value="d"> Le R² ajusté s'utilise seulement si les résidus ne sont pas normaux</label>
+      </div>
+      <div class="expl">✅ Le R² augmente mécaniquement quand on ajoute des variables, même inutiles. Le R² ajusté corrige cela et est le bon indicateur pour comparer des modèles avec des nombres de variables différents.</div>
+    </div>
+
+    <!-- Q9 -->
+    <div class="q-block">
+      <h4><span class="n">9</span>Combien de variables contient le modèle final M3 ?</h4>
+      <div class="opts" data-c="b">
+        <label class="opt"><input type="radio" name="q9" value="a"> 8</label>
+        <label class="opt"><input type="radio" name="q9" value="b"> 5</label>
+        <label class="opt"><input type="radio" name="q9" value="c"> 3</label>
+        <label class="opt"><input type="radio" name="q9" value="d"> 6</label>
+      </div>
+      <div class="expl">✅ Après avoir retiré Sodium, Agitation et Phosphate, le modèle M3 final garde 5 variables : Glucose, Température, O₂, pH et Azote. Il explique encore 86.5 % de la variance.</div>
+    </div>
+
+    <!-- Q10 -->
+    <div class="q-block">
+      <h4><span class="n">10</span>Que signifie F(8,111) = 95.34 avec p &lt; 0.001 ?</h4>
+      <div class="opts" data-c="a">
+        <label class="opt"><input type="radio" name="q10" value="a"> Au moins un prédicteur est significatif — le modèle global est valide</label>
+        <label class="opt"><input type="radio" name="q10" value="b"> Tous les 8 prédicteurs sont significatifs</label>
+        <label class="opt"><input type="radio" name="q10" value="c"> Il y a 95 erreurs sur 111 données</label>
+        <label class="opt"><input type="radio" name="q10" value="d"> Le modèle prédit 95 % des observations exactement</label>
+      </div>
+      <div class="expl">✅ Le test F de l'ANOVA évalue la significativité globale du modèle (pas chaque variable séparément). F = 95.34 avec p &lt; 0.001 confirme que le modèle est valide dans son ensemble.</div>
+    </div>
+
+    <!-- Q11 -->
+    <div class="q-block">
+      <h4><span class="n">11</span>Pourquoi préfère-t-on un modèle parcimonieux (moins de variables) ?</h4>
+      <div class="opts" data-c="b">
+        <label class="opt"><input type="radio" name="q11" value="a"> Parce qu'il a toujours un R² plus élevé</label>
+        <label class="opt"><input type="radio" name="q11" value="b"> Moins de risque d'overfitting, plus simple à implémenter industriellement</label>
+        <label class="opt"><input type="radio" name="q11" value="c"> La réglementation impose max 5 variables</label>
+        <label class="opt"><input type="radio" name="q11" value="d"> Les bactéries ne répondent qu'à 5 facteurs au maximum</label>
+      </div>
+      <div class="expl">✅ Principe d'Occam : modèle simple = moins de capteurs coûteux, moins d'overfitting (surapprentissage), plus facile à implémenter dans un système de contrôle industriel en temps réel.</div>
+    </div>
+
+    <!-- Q12 -->
+    <div class="q-block">
+      <h4><span class="n">12</span>Quelle concentration résiduelle de glucose est recommandée en fed-batch ?</h4>
+      <div class="opts" data-c="c">
+        <label class="opt"><input type="radio" name="q12" value="a"> 1–3 g/L</label>
+        <label class="opt"><input type="radio" name="q12" value="b"> 20–30 g/L</label>
+        <label class="opt"><input type="radio" name="q12" value="c"> 8–12 g/L</label>
+        <label class="opt"><input type="radio" name="q12" value="d"> 0.5 g/L</label>
+      </div>
+      <div class="expl">✅ Le modèle recommande 8–12 g/L de glucose résiduel en fed-batch. C'est l'optimum entre disponibilité du substrat et évitement de l'accumulation d'acétate (métabolite inhibiteur).</div>
+    </div>
+
+    <button class="btn-submit" id="submit-btn" onclick="submit()">✅ Valider mes réponses</button>
+
+    <div id="score">
+      <span class="big" id="s-val">—</span>
+      <div class="msg" id="s-msg">—</div>
+      <div class="sub" id="s-sub">—</div>
+      <br>
+      <button class="btn-retry" onclick="reset()">🔄 Recommencer</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>Régression Linéaire Multiple · OD600 · Master Biologie Appliquée · Statistiques Avancées</footer>
+
+<script>
+  const ANS = { q1:'b',q2:'c',q3:'b',q4:'a',q5:'a',q6:'b',q7:'d',q8:'b',q9:'b',q10:'a',q11:'b',q12:'c' };
+
+  document.querySelectorAll('input[type=radio]').forEach(r => {
+    r.addEventListener('change', () => {
+      const n = new Set([...document.querySelectorAll('input[type=radio]:checked')].map(i => i.name)).size;
+      document.getElementById('qprogress').textContent = n + ' / 12 réponses';
+    });
+  });
+
+  function submit() {
+    let score = 0;
+    for (let q in ANS) {
+      const sel = document.querySelector(`input[name="${q}"]:checked`);
+      const block = document.querySelector(`input[name="${q}"]`).closest('.q-block');
+      block.querySelectorAll('.opt').forEach(o => {
+        o.querySelector('input').disabled = true;
+        const v = o.querySelector('input').value;
+        if (v === ANS[q]) o.classList.add('correct');
+        else if (sel && v === sel.value && v !== ANS[q]) o.classList.add('wrong');
+      });
+      block.querySelector('.expl').classList.add('show');
+      if (sel && sel.value === ANS[q]) score++;
+    }
+    const pct = Math.round(score/12*100);
+    document.getElementById('s-val').textContent = score + '/12';
+    document.getElementById('s-msg').textContent =
+      pct>=90 ? '🏆 Excellent !' :
+      pct>=70 ? '✅ Très bien !' :
+      pct>=50 ? '📚 Bien, mais relisez certaines sections.' :
+                '🔄 Revoyez le cours et recommencez.';
+    document.getElementById('s-sub').textContent = `Score : ${pct} %`;
+    const box = document.getElementById('score');
+    box.classList.add('show');
+    box.scrollIntoView({ behavior:'smooth', block:'center' });
+    document.getElementById('submit-btn').disabled = true;
+  }
+
+  function reset() {
+    document.querySelectorAll('.opt').forEach(o => {
+      o.classList.remove('correct','wrong');
+      o.querySelector('input').disabled = false;
+      o.querySelector('input').checked = false;
+    });
+    document.querySelectorAll('.expl').forEach(e => e.classList.remove('show'));
+    document.getElementById('score').classList.remove('show');
+    document.getElementById('submit-btn').disabled = false;
+    document.getElementById('qprogress').textContent = '0 / 12 réponses';
+    document.getElementById('quiz').scrollIntoView({ behavior:'smooth' });
+  }
+
+  // Animate bars
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.bar-fill').forEach(b => {
+      const w = b.style.width; b.style.width = '0';
+      setTimeout(() => b.style.width = w, 400);
+    });
+  });
+</script>
+</body>
+</html>
